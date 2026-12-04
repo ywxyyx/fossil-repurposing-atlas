@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>US Fossil Plant Repurposing Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grid-operator wall map, clinical and exact
+   IDEA: a dispatcher's system map of every fossil site, with repurposed sites flagged in alarm red
+   PICTURE: the national map of 3,908 sites, sized by MW, coloured by fuel, shaped by status
+   COLOUR and TYPE: steel panel, black ink, white, alarm red for repurposing; Inter Tight 600 + Inter
+   LAYOUT: finding + figures band, map with control rail, retirement timeline, case register, notes */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#4f5a63,#9aa5ae);--line:light-dark(#b9c2c9,#343a40);--red:#e8251a;--land:light-dark(#eef1f3,#23282d);--coal:light-dark(#3d3a36,#c9c2b8);--gas:light-dark(#1f6fb2,#5aa9e8);--oil:light-dark(#6f7d2a,#b5c45c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}.wrap{max-width:1320px;margin:0 auto}
+a{color:inherit}button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:var(--bg)}.top h1{font-size:clamp(28px,3.6vw,44px);max-width:22em}
+.top p{margin:12px 0 0;max-width:62em;color:light-dark(#c9d0d6,#4f5a63)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin-top:24px;background:light-dark(#2b3136,#c3cad0)}
+.kpi{background:var(--ink);padding:12px 14px 10px}.kpi b{display:block;font:700 clamp(22px,2.6vw,32px)/1.1 "Inter Tight",sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:light-dark(#c9d0d6,#4f5a63)}.kpi.r b{color:var(--red)}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:last-child{grid-column:1/-1}}
+</style>
+<header class="band top"><div class="wrap">
+<h1 id="headline">U.S. fossil power plant sites by Fuel + Prime Mover, and where repurposing is already happening</h1>
+<p>Every U.S. plant with at least one generator in the 11 research classes (NGST, NGCA, NGCT, NGGT, NGIC, BITST, SUBST, LIGST, DFOST, DFOGT, DFOIC), operating as of December 2025 or retired since 2002, from EIA-860 (2025) and EIA-860M (December 2025). Red marks plants with documented repurposing projects or on-site clean-technology signals in EIA data.</p>
+<div class="kpis" id="kpis"><div class="kpi"><b>…</b><span>Loading plant data</span></div></div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.mapbox{background:var(--panel);border:1px solid var(--line);position:relative}
+.fig{position:relative;height:min(64vw,640px);min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:44px;height:44px;border:1px solid var(--line);background:var(--panel);font-size:20px;cursor:pointer}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;font-size:13px;max-width:260px;display:none;z-index:3}
+.rail{display:grid;gap:12px}.box{background:var(--panel);border:1px solid var(--line);padding:14px}
+.box h3{font-size:15px;margin-bottom:8px}.lbl{font-size:13px;color:var(--mute);display:block;margin:10px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:transparent;padding:6px 9px;min-height:36px;font-size:13px;cursor:pointer;border-radius:3px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=search]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+#detail{font-size:14px}#detail .k{color:var(--mute)}#detail table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+#detail td,#detail th{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left}#detail td.n{text-align:right;white-space:nowrap}
+.case{border-left:4px solid var(--red);padding:6px 10px;margin:10px 0;background:light-dark(#fdeceb,#2c1d1c)}
+.sig{font-size:13px;margin:4px 0}.muted{color:var(--mute);font-size:13px}
+.count{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:20px"><div class="wrap main">
+<div class="mapbox">
+<div class="maphead"><div class="legend">
+<span><i style="background:var(--coal)"></i>Coal</span><span><i style="background:var(--gas)"></i>Gas</span><span><i style="background:var(--oil)"></i>Oil (DFO)</span>
+<span><i style="background:transparent;border:2px solid var(--mute)"></i>All units retired</span><span><i style="background:transparent;border:3px solid var(--red)"></i>Documented project</span><span><i style="background:transparent;border:1px solid var(--red)"></i>EIA site signal</span>
+</div><span class="count" id="shown">Drawing map…</span></div>
+<div class="fig" id="fig"><svg id="map" role="img" aria-label="Map of U.S. fossil plant sites"></svg></div>
+<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" style="font-size:13px">Reset</button></div>
+<div class="tip" id="tip"></div>
+</div>
+<aside class="rail">
+<div class="box"><h3>Filter sites</h3>
+<label class="lbl" for="q">Find a plant</label><input type="search" id="q" placeholder="Name, owner or state" autocomplete="off">
+<span class="lbl">Fuel + prime mover (dominant class by MW)</span><div class="chips" id="cls"></div>
+<label class="lbl" for="status">Status</label><select id="status"><option value="">All statuses</option><option value="op">Operating (no retired units)</option><option value="pr">Retirement planned</option><option value="part">Partly retired</option><option value="ret">All units retired</option></select>
+<label class="lbl" for="ev">Repurposing evidence</label><select id="ev"><option value="">All sites</option><option value="any">Any evidence</option><option value="case">Documented project (literature/news)</option><option value="sig">EIA on-site signal only</option><option value="none">No evidence</option></select>
+<label class="lbl" for="sigt">EIA signal type</label><select id="sigt"><option value="">Any type</option></select>
+<label class="lbl" for="fy">Expected fully retired by (reported date, else lifespan)</label><select id="fy"><option value="">Any year</option><option value="2025">Already past lifespan</option><option>2030</option><option>2035</option><option>2040</option><option>2045</option><option>2050</option></select>
+</div>
+<div class="box" id="detail"><h3>Plant detail</h3><p class="muted">Click a plant on the map or in a table to see its units, status and repurposing evidence.</p></div>
+</aside>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px}.card h2{font-size:22px;margin-bottom:4px}
+.chart{position:relative;height:300px}.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+.bars{display:grid;gap:6px;margin-top:12px}.bar{display:grid;grid-template-columns:62px minmax(0,1fr) 74px;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:16px;background:light-dark(#e6eaee,#2a2f34);position:relative}.bar .t div{position:absolute;inset:0 auto 0 0}
+.bar .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div class="card"><h2>Retired capacity, 2002–2025</h2><p class="muted" id="rtxt">Nameplate GW retired each year by fuel (EIA-860M Retired sheet).</p><div class="chart"><svg id="rchart" role="img" aria-label="Retired and planned retirement capacity by year"></svg></div></div>
+<div class="card"><h2>Capacity by class</h2><p class="muted">Operating vs retired-since-2002 nameplate GW for each Fuel + PM class. Unit-level, so mixed plants count in several classes.</p><div class="bars" id="cbars"></div></div>
+</div></section>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th,.tbl td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:13px;color:var(--mute);font-weight:500}.tbl tr[data-id]{cursor:pointer}.tbl tr[data-id]:hover{background:light-dark(#f0f3f5,#262b30)}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line);white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap card" id="plan">
+<h2 id="ptitle">Planned retirements by year</h2>
+<p class="muted" id="psub">Operating units retire in the year their owner reported to EIA; units with no reported date retire at operating year + class lifespan. Units already past their lifespan but still operating are summarised above the chart, not drawn, so they do not swamp the yearly bars.</p>
+<div class="ctl"><div class="seg" role="group" aria-label="Retirement basis"><button class="chip" aria-pressed="true" data-b="all">Reported + lifespan estimate</button><button class="chip" aria-pressed="false" data-b="rep">Reported dates only</button><button class="chip" aria-pressed="false" data-b="est">Lifespan estimate only</button></div>
+<div class="seg" role="group" aria-label="Group by"><button class="chip" aria-pressed="true" data-gby="cls">By class</button><button class="chip" aria-pressed="false" data-gby="fam">By fuel</button></div></div>
+<div class="legend" id="plegend" style="font-size:13px;margin:8px 0"></div>
+<p id="pastnote" style="margin:4px 0 8px;font-size:14px"></p><div class="chart tall"><svg id="pchart" role="img" aria-label="Planned retirement capacity by year"></svg><div class="tip" id="ptip"></div></div>
+<div style="overflow-x:auto;margin-top:14px"><table class="tbl stack" id="ltab"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card" id="cases">
+<h2 id="ctitle">Documented repurposing projects</h2>
+<p class="muted">Projects identified in the literature and news review, located at their EIA plant. Colour = pathway family; filled = operating or commissioning, open = planned, under construction or demonstration. Click a project to open it on the main map.</p>
+<div class="cgrid"><div class="fig cfig" id="cfig"><svg id="cmap" role="img" aria-label="Map of documented repurposing projects"></svg></div><ol class="clist" id="clist"></ol></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+<h2>Repurposing register</h2>
+<p class="muted">Documented projects come from the literature review (each links to its source). EIA signals are detected automatically: storage, solar, wind, nuclear or fuel-cell units at the same plant ID or within 1.5 km, gas units added after a coal retirement, coal units converted to gas, planned fuel conversions, and reported carbon capture.</p>
+<div class="tabs"><button class="chip" aria-pressed="true" data-tab="case">Documented projects</button><button class="chip" aria-pressed="false" data-tab="sig">EIA site signals</button></div>
+<div style="overflow-x:auto"><table class="tbl stack" id="reg"></table></div>
+<p class="count" id="regn"></p>
+</div></section>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px}.seg{display:flex;flex-wrap:wrap;gap:6px}
+.chart.tall{height:380px}.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+#ptip{position:absolute}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:12px}.cfig{height:min(52vw,520px);min-height:320px;background:var(--panel)}
+.clist{margin:0;padding:0;list-style:none;max-height:520px;overflow:auto;font-size:14px;border-top:1px solid var(--line)}
+.clist li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.clist li:hover{background:light-dark(#f0f3f5,#262b30)}.num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff}
+@media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}.clist{max-height:none}}
+</style>
+<style>.notes{font-size:14px;color:var(--mute);max-width:80em}.notes h2{font-size:20px;color:var(--ink);margin-bottom:8px}.notes li{margin:4px 0}</style>
+<section class="band" style="padding-top:0"><div class="wrap notes">
+<h2>Data and method</h2>
+<ul>
+<li>Sources: EIA Form EIA-860 2025 (generator and plant schedules, carbon-capture and planned-conversion fields) and EIA-860M December 2025 (operating, retired since 2002 and planned generators with coordinates), read from the project's Data folder.</li>
+<li>Class = Energy Source 1 + Prime Mover code. Plants are coloured by the class with the most nameplate MW at the site; the detail panel lists every unit. Excluded: residual fuel oil (RFO), waste coal, single-shaft combined cycle (CS) and other fuels.</li>
+<li>Expected retirement: the planned retirement year reported to EIA-860M where it exists; otherwise operating year + class lifespan in years (<span id="lifelist">NGST 48.28, NGCA 33.59, NGGT 29.75, NGCT 24.82, NGIC 35.13, BITST 50.61, SUBST 49.83, LIGST 28.61, DFOST 51.99</span>; set in config/lifespans.csv), rounded to the nearest year. Classes without a lifespan (currently DFOGT and DFOIC) count their units without a reported date as "no estimate".</li>
+<li>Status: <em>all units retired</em>, <em>partly retired</em> (some units retired, some operating), <em>retirement planned</em> (an operating unit reports a planned retirement year), otherwise operating.</li>
+<li>Proximity signals match separate EIA plant IDs within 1.5 km; they show co-location, not proof of reuse of the same interconnection. Dense urban areas can produce false positives.</li>
+<li>Not covered: Puerto Rico and other territories (outside EIA-860), synchronous-condenser conversions and thermal-storage projects (not reported to EIA), and plants retired before 2002.</li>
+</ul>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+{
+const K=['BITST','SUBST','LIGST','NGST','NGCA','NGCT','NGGT','NGIC','DFOST','DFOGT','DFOIC'];
+const fam=c=>c.startsWith('NG')?'gas':c.startsWith('DFO')?'oil':'coal';
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const cssv=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const R=[];new MutationObserver(()=>R.forEach(f=>f())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d3.format(',.0f'),gw=v=>(v/1000).toFixed(1);
+const ST={op:'Operating',pr:'Retirement planned',part:'Partly retired',ret:'All units retired'};
+const US={op:'Operating',pr:'Planned retirement',ret:'Retired'};
+let P=[],CASES={},sel=null,tab='case';
+const st={cls:new Set(),q:'',status:'',ev:'',sigt:'',fy:''};
+let LIFE={NGST:48.28,NGCA:33.59,NGGT:29.75,NGCT:24.82,NGIC:35.13,BITST:50.61,SUBST:49.83,LIGST:28.61,DFOST:51.99};
+const CC={BITST:'#4a4036',SUBST:'#8a6d4e',LIGST:'#c49a6c',NGST:'#0b3d6b',NGCA:'#1f6fb2',NGCT:'#4f97d6',NGGT:'#8cbbe6',NGIC:'#c3dcf3',DFOST:'#4f5a1e',DFOGT:'#7d8c2f',DFOIC:'#b5c45c'};
+const FC={'Energy storage':'#6a3fb5','Clean generation':'#0f8f7e','Fuel & carbon conversion':'#e8251a','Gas replacement (bridge)':'#7a7f85'};
+// expected retirement of a non-retired unit: [year, basis]  basis: rep | est | none
+function eret(u){if(u[4]==='ret')return null;if(u[5])return [u[5],'rep'];const L=LIFE[u[1]];if(L&&u[3])return [Math.round(u[3]+L),'est'];return [null,'none']}
+let basis='all',gby='cls';
+
+Promise.all([fetch('plants.json').then(r=>r.json()),fetch('cases.json').then(r=>r.json()),fetch('states.json').then(r=>r.json()),fetch('lifespans.json').then(r=>r.json()).catch(()=>null)]).then(([pl,cs,us,lf])=>{
+  if(lf)LIFE=lf;
+  const ln=document.getElementById('lifelist');if(ln)ln.textContent=Object.entries(LIFE).map(([k,v])=>k+' '+v).join(', ');
+  cs.forEach(c=>(CASES[c.i??c.id]=CASES[c.i??c.id]||[]).push(c));
+  P=pl.map(p=>{const mw=d3.sum(p.u,u=>u[2]);const status=p.S==='op'&&p.pr?'pr':p.S;
+    const er=p.u.map(eret).filter(Boolean);const fy=er.length&&er.every(e=>e[0])?d3.max(er,e=>e[0]):null;
+    return {...p,mw,fy,status,ev:CASES[p.i]?'case':(p.g.length?'sig':'none'),types:[...new Set(p.g.map(g=>g[0].replace(/ \(.+\)$/,'').replace(/^Planned conversion.*/,'Planned fuel conversion')))]}});
+  const types=[...new Set(P.flatMap(p=>p.types))].sort();
+  document.getElementById('sigt').insertAdjacentHTML('beforeend',types.map(t=>`<option>${esc(t)}</option>`).join(''));
+  kpis();chips();drawMap(us);retChart();planChart();caseMap(us);classBars();R.push(classBars);register();
+});
+
+function kpis(){
+  const U=P.flatMap(p=>p.u);
+  const op=d3.sum(U.filter(u=>u[4]!=='ret'),u=>u[2]),ret=d3.sum(U.filter(u=>u[4]==='ret'),u=>u[2]),pr=d3.sum(U.filter(u=>u[4]==='pr'),u=>u[2]);
+  const nc=P.filter(p=>p.ev==='case').length,ns=P.filter(p=>p.ev==='sig').length,nret=P.filter(p=>p.status==='ret'||p.status==='part').length;
+  document.getElementById('headline').textContent=`${fmt(P.length)} U.S. fossil plant sites across 11 Fuel + PM classes: ${fmt(nret)} have retired units since 2002, and ${fmt(nc+ns)} show repurposing evidence (${fmt(nc)} documented projects, ${fmt(ns)} EIA on-site signals)`;
+  const k=[[gw(op)+' GW','Operating nameplate, Dec 2025'],[gw(ret)+' GW','Retired since 2002'],[gw(pr)+' GW','Planned retirements reported'],[fmt(nc),'Sites with documented projects','r'],[fmt(ns),'Sites with EIA on-site signals','r']];
+  document.getElementById('kpis').innerHTML=k.map(([b,s,c])=>`<div class="kpi ${c||''}"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+function chips(){
+  const el=document.getElementById('cls');
+  el.innerHTML=K.map(c=>`<button class="chip" aria-pressed="false" data-c="${c}">${c}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;st.cls.has(c)?st.cls.delete(c):st.cls.add(c);b.setAttribute('aria-pressed',st.cls.has(c));update()};
+  document.getElementById('q').oninput=e=>{st.q=e.target.value.toLowerCase();update()};
+  for(const id of ['status','ev','sigt','fy'])document.getElementById(id).onchange=e=>{st[id]=e.target.value;update()};
+}
+const pass=p=>(!st.cls.size||st.cls.has(p.d))&&(!st.status||p.status===st.status)&&(!st.ev||(st.ev==='any'?p.ev!=='none':p.ev===st.ev))&&(!st.sigt||p.types.includes(st.sigt))&&(!st.q||(p.n+' '+p.o+' '+p.s).toLowerCase().includes(st.q))&&(!st.fy||(p.status!=='ret'&&p.fy&&p.fy<=+st.fy));
+
+let svg,g,dots,zoom,proj,rS;
+function drawMap(us){
+  svg=d3.select('#map');const fig=document.getElementById('fig');
+  proj=d3.geoAlbersUsa();const path=d3.geoPath(proj);
+  const states=topojson.feature(us,us.objects.states);
+  g=svg.append('g');
+  const gs=g.append('g');
+  rS=d3.scaleSqrt().domain([0,4000]).range([1.4,15]);
+  P.forEach(p=>{const xy=proj([p.lo,p.la]);p.xy=xy});
+  const pts=P.filter(p=>p.xy).sort((a,b)=>b.mw-a.mw);
+  function fit(){const W=fig.clientWidth,H=fig.clientHeight;proj.fitExtent([[10,10],[W-10,H-10]],states);
+    gs.selectAll('path').data(states.features).join('path').attr('d',d=>path(d)||'').attr('fill',cssv('--land')).attr('stroke',cssv('--line')).attr('stroke-width',.7);
+    pts.forEach(p=>p.xy=proj([p.lo,p.la]));
+    if(dots)dots.attr('cx',p=>p.xy[0]).attr('cy',p=>p.xy[1]);}
+  fit();
+  dots=g.append('g').selectAll('circle').data(pts).join('circle').attr('cx',p=>p.xy[0]).attr('cy',p=>p.xy[1]).attr('r',p=>rS(p.mw)).attr('tabindex',-1)
+   .on('mousemove',(e,p)=>{const t=document.getElementById('tip'),r=fig.getBoundingClientRect();t.style.display='block';t.style.left=Math.min(e.clientX-r.left+12,r.width-270)+'px';t.style.top=(e.clientY-r.top+46)+'px';
+      t.innerHTML=`<b>${esc(p.n)}</b>, ${esc(p.s)}<br>${esc(p.d)} · ${fmt(p.mw)} MW · ${ST[p.status]}${p.ev!=='none'?'<br>Repurposing evidence':''}`})
+   .on('mouseleave',()=>document.getElementById('tip').style.display='none')
+   .on('click',(e,p)=>select(p.i));
+  zoom=d3.zoom().scaleExtent([1,40]).on('zoom',e=>{g.attr('transform',e.transform);const k=e.transform.k;dots.attr('r',p=>rS(p.mw)/Math.sqrt(k)).attr('stroke-width',p=>(p.ev==='case'?2.8:p.ev==='sig'?1.1:.6)/Math.sqrt(k))});
+  svg.call(zoom);
+  document.getElementById('zin').onclick=()=>svg.transition().call(zoom.scaleBy,1.8);
+  document.getElementById('zout').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.8);
+  document.getElementById('zreset').onclick=()=>svg.transition().call(zoom.transform,d3.zoomIdentity);
+  const ro=new ResizeObserver(fit);ro.observe(fig);R.push(()=>{fit();update()});
+  update();
+}
+function color(p){return cssv('--'+fam(p.d))}
+function update(){
+  if(!dots)return;const red=cssv('--red');let n=0;
+  dots.each(function(p){const ok=pass(p);if(ok)n++;const s=d3.select(this);s.style('display',ok?null:'none');
+    const c=color(p),r=p.ev!=='none';
+    s.attr('fill',p.status==='ret'?'transparent':c).attr('fill-opacity',p.status==='part'?.45:.8)
+     .attr('stroke',r?red:(p.status==='ret'?cssv('--mute'):cssv('--panel'))).attr('stroke-width',(p.ev==='case'?2.8:r?1.1:.6)/Math.sqrt(d3.zoomTransform(svg.node()).k))
+     .classed('sel',p.i===sel);});
+  dots.filter(p=>p.ev==='sig').raise();dots.filter(p=>p.ev==='case').raise();
+  if(sel)dots.filter(p=>p.i===sel).raise().attr('stroke',cssv('--ink')).attr('stroke-width',3);
+  document.getElementById('shown').textContent=`${fmt(n)} of ${fmt(P.length)} sites shown · circle area = nameplate MW`;
+  register();
+}
+function select(id){
+  sel=id;const p=P.find(x=>x.i===id);if(!p)return;update();
+  const cs=CASES[id]||[];
+  const units=p.u.slice().sort((a,b)=>b[2]-a[2]);
+  document.getElementById('detail').innerHTML=`<h3>${esc(p.n)}</h3>
+   <div><span class="k">${esc(p.s)} · EIA plant ${p.i}${p.ba?' · '+esc(p.ba):''}</span><br><span class="k">Operator:</span> ${esc(p.o)}<br><span class="k">Status:</span> ${ST[p.status]}${p.pr?' (first planned retirement '+p.pr+')':''}${p.lr?' · last retirement '+p.lr:''}</div>
+   ${cs.map(c=>`<div class="case"><b>${esc(c.p)}</b> <span class="tag">${esc(c.s)}</span><br>${esc(c.note)}<br><span class="muted">${esc(c.f)} · <a href="${esc(c.src)}" target="_blank" rel="noopener">Source</a></span></div>`).join('')}
+   ${p.g.length?'<div style="margin-top:8px"><b style="font-size:13px">EIA site signals</b>'+p.g.map(s=>`<div class="sig">• ${esc(s[0])} (${esc(s[1])}${s[2]!=null?', '+fmt(s[2])+' MW':''}${s[3]?', '+s[3]:''})${s[4]?`<br><span class="muted">&nbsp;&nbsp;at ${esc(s[4])}, ${s[5]} km away</span>`:''}</div>`).join('')+'</div>':(cs.length?'':'<p class="muted">No repurposing evidence found.</p>')}
+   <table><tr><th>Unit</th><th>Class</th><th>MW</th><th>Online</th><th>Retires</th></tr>${units.map(u=>{const e=eret(u);const r=u[4]==='ret'?'Retired '+(u[5]??''):e[1]==='rep'?e[0]+' (reported)':e[1]==='est'?e[0]+(e[0]<=2025?' (past lifespan)':' (lifespan est.)'):'No estimate';return `<tr><td>${esc(u[0])}</td><td>${esc(u[1])}</td><td class="n">${fmt(u[2])}</td><td>${u[3]??''}</td><td>${r}</td></tr>`}).join('')}</table>`;
+  if(p.xy&&window.innerWidth>900){const t=d3.zoomTransform(svg.node());if(t.k<3){const W=svg.node().clientWidth,H=svg.node().clientHeight;svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(5).translate(-p.xy[0],-p.xy[1]))}}
+  if(window.innerWidth<=900)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function retChart(){
+  const s=document.getElementById('rchart');const rows={};
+  P.forEach(p=>p.u.forEach(u=>{if(u[4]!=='ret'||!u[5])return;const y=u[5];if(y<2002||y>2025)return;const r=rows[y]=rows[y]||{y,coal:0,gas:0,oil:0,plan:u[4]==='pr'};r[fam(u[1])]+=u[2]/1000;if(u[4]==='pr')r.plan=true}));
+  const data=Object.values(rows).sort((a,b)=>a.y-b.y);const keys=['coal','gas','oil'];
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,m={l:34,r:8,t:10,b:26};
+    const x=d3.scaleBand().domain(d3.range(2002,d3.max(data,d=>d.y)+1)).range([m.l,W-m.r]).padding(.18);
+    const y=d3.scaleLinear().domain([0,d3.max(data,d=>d.coal+d.gas+d.oil)]).nice().range([H-m.b,m.t]);
+    const stk=d3.stack().keys(keys)(data);
+    let h=y.ticks(4).map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${cssv('--line')}"/><text x="${m.l-5}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${cssv('--mute')}">${t}</text>`).join('');
+    h+=stk.map(l=>l.map(d=>`<rect x="${x(d.data.y)}" width="${x.bandwidth()}" y="${y(d[1])}" height="${Math.max(0,y(d[0])-y(d[1]))}" fill="${cssv('--'+l.key)}" opacity="${d.data.y>2025?.45:.9}"><title>${d.data.y} ${l.key}: ${(d[1]-d[0]).toFixed(2)} GW${d.data.y>2025?' planned':''}</title></rect>`).join('')).join('');
+    const step=W<520?10:5;
+    h+=x.domain().filter(v=>v%step===0).map(v=>`<text x="${x(v)+x.bandwidth()/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="${cssv('--mute')}">${v}</text>`).join('');
+    s.innerHTML=h+`<text x="${m.l}" y="${m.t+10}" font-size="11" fill="${cssv('--mute')}" dx="4">GW</text>`;};
+  const ro2=new ResizeObserver(draw);ro2.observe(s);R.push(draw);
+}
+function planChart(){
+  const s=document.getElementById('pchart'),tip=document.getElementById('ptip');
+  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{basis=b.dataset.b;document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+  document.querySelectorAll('[data-gby]').forEach(b=>b.onclick=()=>{gby=b.dataset.gby;document.querySelectorAll('[data-gby]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+  const U=P.flatMap(p=>p.u).filter(u=>u[4]!=='ret').map(u=>({c:u[1],mw:u[2],e:eret(u)}));
+  // table by class
+  const T=K.map(c=>{const X=U.filter(u=>u.c===c),g=f=>d3.sum(X.filter(f),u=>u.mw)/1000;
+    return [c,g(()=>1),g(u=>u.e[1]==='rep'),g(u=>u.e[1]==='est'&&u.e[0]<=2025),g(u=>u.e[1]==='est'&&u.e[0]>2025&&u.e[0]<=2035),g(u=>u.e[1]==='est'&&u.e[0]>2035),g(u=>u.e[1]==='none'),LIFE[c]]});
+  document.getElementById('ltab').innerHTML=`<thead><tr><th>Class</th><th>Lifespan (yr)</th><th>Operating GW</th><th>Reported retirement GW</th><th>Past lifespan GW</th><th>Lifespan est. 2026–2035 GW</th><th>Lifespan est. after 2035 GW</th><th>No estimate GW</th></tr></thead><tbody>${T.map(r=>`<tr><td><b>${r[0]}</b></td><td style="text-align:right">${r[7]??'–'}</td>${[1,2,3,4,5,6].map(i=>`<td style="text-align:right">${r[i].toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  function draw(){
+    const keys=gby==='cls'?K:['coal','gas','oil'];const col=k=>gby==='cls'?CC[k]:cssv('--'+k);
+    const sel=U.filter(u=>u.e[0]&&(basis==='all'||u.e[1]===basis));
+    const maxY=Math.min(2075,d3.max(sel,u=>u.e[0])||2050);
+    const dom=['Past',...d3.range(2026,maxY+1)];const plotDom=dom.slice(1);
+    const rows=dom.map(y=>{const r={y};keys.forEach(k=>r[k]=0);return r});const idx=y=>y<=2025?0:Math.min(y,maxY)-2025;
+    sel.forEach(u=>{const k=gby==='cls'?u.c:fam(u.c);rows[idx(u.e[0])][k]+=u.mw/1000});
+    const tot=d3.sum(sel,u=>u.mw)/1000,past=d3.sum(rows[0]?keys.map(k=>rows[0][k]):[0]),n35=d3.sum(rows.slice(1,11),r=>d3.sum(keys,k=>r[k]));
+    document.getElementById('ptitle').textContent=`${tot.toFixed(0)} GW of operating fossil capacity has a retirement year: ${past.toFixed(0)} GW is already past its lifespan and ${n35.toFixed(0)} GW more is due by 2035`;
+    document.getElementById('plegend').innerHTML=keys.map(k=>`<span><i style="background:${col(k)}"></i>${gby==='cls'?k:k[0].toUpperCase()+k.slice(1)}</span>`).join('')+(basis!=='rep'?'<span class="muted">· DFOGT and DFOIC: reported dates only (no lifespan)</span>':'');
+    const W=s.clientWidth,H=s.clientHeight,m={l:38,r:8,t:12,b:28};
+    const x=d3.scaleBand().domain(plotDom).range([m.l,W-m.r]).padding(.16);
+    const y=d3.scaleLinear().domain([0,d3.max(rows.slice(1),r=>d3.sum(keys,k=>r[k]))||1]).nice().range([H-m.b,m.t]);
+    const stk=d3.stack().keys(keys)(rows);
+    let h=y.ticks(5).map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${cssv('--line')}"/><text x="${m.l-5}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${cssv('--mute')}">${t}</text>`).join('');
+    h+=stk.map(l=>l.map((d,i)=>i===0?'':`<rect data-i="${i}" x="${x(d.data.y)}" width="${x.bandwidth()}" y="${y(d[1])}" height="${Math.max(0,y(d[0])-y(d[1]))}" fill="${col(l.key)}"/>`).join('')).join('');
+    const step=W<520?10:5;
+    h+=plotDom.filter(v=>v%step===0).map(v=>`<text x="${x(v)+x.bandwidth()/2}" y="${H-10}" text-anchor="middle" font-size="11" fill="${cssv(v==='Past'?'--red':'--mute')}">${v==='Past'?(W<520?'Past':'Past life'):v}</text>`).join('');
+    h+=`<line x1="${x(2026)-2}" x2="${x(2026)-2}" y1="${m.t}" y2="${H-m.b}" stroke="${cssv('--ink')}" stroke-dasharray="3 3"/><text x="${m.l+4}" y="${m.t+8}" font-size="11" fill="${cssv('--mute')}">GW</text>`;
+    s.innerHTML=h;
+    document.getElementById('pastnote').innerHTML=basis==='rep'?'':`<b style="color:var(--red)">${past.toFixed(1)} GW still operating past its class lifespan</b> (not drawn): `+keys.filter(k=>rows[0][k]>0.05).sort((a,b)=>rows[0][b]-rows[0][a]).map(k=>`${k} ${rows[0][k].toFixed(1)}`).join(' · ')+' GW.';
+    s.onmousemove=e=>{const t=e.target.closest('rect');if(!t){tip.style.display='none';return}const r=rows[+t.dataset.i],b=s.getBoundingClientRect();
+      tip.innerHTML=`<b>${r.y==='Past'?'Past lifespan (still operating)':r.y}</b><br>`+keys.filter(k=>r[k]>0.005).map(k=>`${gby==='cls'?k:k}: ${r[k].toFixed(2)} GW`).join('<br>')+`<br>Total ${d3.sum(keys,k=>r[k]).toFixed(2)} GW`;
+      tip.style.display='block';tip.style.left=Math.min(e.clientX-b.left+12,b.width-200)+'px';tip.style.top=(e.clientY-b.top+12)+'px'};
+    s.onmouseleave=()=>tip.style.display='none';
+  }
+  const ro3=new ResizeObserver(draw);ro3.observe(s);R.push(draw);
+}
+function caseMap(us){
+  const s=d3.select('#cmap'),fig=document.getElementById('cfig');
+  const list=Object.values(CASES).flat().map(c=>({c,p:P.find(p=>p.i===c.id)})).filter(d=>d.p).sort((a,b)=>a.c.f.localeCompare(b.c.f)||a.p.s.localeCompare(b.p.s));
+  list.forEach((d,i)=>d.n=i+1);
+  const filled=st=>/Operating|Commissioning/.test(st);
+  document.getElementById('ctitle').textContent=`${list.length} documented repurposing projects at ${new Set(list.map(d=>d.p.i)).size} U.S. fossil plant sites`;
+  document.getElementById('clist').innerHTML=list.map(d=>`<li data-id="${d.p.i}"><span class="num" style="background:${filled(d.c.s)?FC[d.c.f]:'transparent'};border:2px solid ${FC[d.c.f]};color:${filled(d.c.s)?'#fff':FC[d.c.f]}">${d.n}</span><span><b>${esc(d.p.n)}</b>, ${esc(d.p.s)} · ${esc(d.p.d)}<br>${esc(d.c.p)} <span class="tag">${esc(d.c.s)}</span><br><span class="muted">${esc(d.c.f)} · <a href="${esc(d.c.src)}" target="_blank" rel="noopener">Source</a></span></span></li>`).join('')
+    +`<li style="cursor:default;display:block" class="muted">${Object.entries(FC).map(([k,v])=>`<span style="white-space:nowrap;margin-right:12px"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${v};vertical-align:-1px;margin-right:5px"></i>${k}</span>`).join('')}</li>`;
+  document.getElementById('clist').onclick=e=>{if(e.target.closest('a'))return;const li=e.target.closest('li[data-id]');if(li){select(+li.dataset.id);document.getElementById('fig').scrollIntoView({behavior:'smooth',block:'center'})}};
+  const states=topojson.feature(us,us.objects.states);const pr=d3.geoAlbersUsa(),path=d3.geoPath(pr);
+  function draw(){const W=fig.clientWidth,H=fig.clientHeight;pr.fitExtent([[10,10],[W-10,H-10]],states);
+    list.forEach(d=>{const xy=pr([d.p.lo,d.p.la])||[W/2,H/2];d.tx=xy[0];d.ty=xy[1];d.x=xy[0];d.y=xy[1]});
+    const sim=d3.forceSimulation(list).force('x',d3.forceX(d=>d.tx).strength(.35)).force('y',d3.forceY(d=>d.ty).strength(.35)).force('c',d3.forceCollide(W<520?9:12)).stop();
+    for(let i=0;i<220;i++)sim.tick();
+    const r=W<520?8:11;
+    s.html(`<g>${states.features.map(f=>`<path d="${path(f)||''}" fill="${cssv('--land')}" stroke="${cssv('--line')}" stroke-width=".7"/>`).join('')}</g>`+
+      list.map(d=>`<line x1="${d.tx}" y1="${d.ty}" x2="${d.x}" y2="${d.y}" stroke="${cssv('--mute')}" stroke-width=".8"/><circle cx="${d.tx}" cy="${d.ty}" r="2" fill="${cssv('--ink')}"/>`).join('')+
+      list.map(d=>{const f=filled(d.c.s),c=FC[d.c.f];return `<g class="cm" data-id="${d.p.i}" style="cursor:pointer"><title>${esc(d.p.n)}: ${esc(d.c.p)} (${esc(d.c.s)})</title><circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${f?c:cssv('--panel')}" stroke="${c}" stroke-width="2"/><text x="${d.x}" y="${d.y+4}" text-anchor="middle" font-size="${W<520?9:11}" font-weight="600" fill="${f?'#fff':c}">${d.n}</text></g>`}).join(''));
+  }
+  s.on('click',e=>{const g=e.target.closest('.cm');if(g){select(+g.dataset.id);document.getElementById('fig').scrollIntoView({behavior:'smooth',block:'center'})}});
+  const ro4=new ResizeObserver(draw);ro4.observe(fig);R.push(draw);
+}
+function classBars(){
+  const agg=K.map(c=>{const U=P.flatMap(p=>p.u.filter(u=>u[1]===c));return {c,op:d3.sum(U.filter(u=>u[4]!=='ret'),u=>u[2]),ret:d3.sum(U.filter(u=>u[4]==='ret'),u=>u[2])}});
+  const mx=d3.max(agg,a=>a.op+a.ret);
+  document.getElementById('cbars').innerHTML=agg.map(a=>`<div class="bar"><span>${a.c}</span><div class="t"><div style="width:${a.op/mx*100}%;background:${cssv('--'+fam(a.c))}"></div><div style="left:${a.op/mx*100}%;width:${a.ret/mx*100}%;background:transparent;border:1px solid ${cssv('--'+fam(a.c))};box-sizing:border-box"></div></div><span class="v">${gw(a.op)} / ${gw(a.ret)}</span></div>`).join('')+`<p class="muted" style="margin:6px 0 0">Filled = operating GW, outline = retired GW since 2002.</p>`;
+}
+function register(){
+  const T=document.getElementById('reg');if(!P.length)return;
+  let rows;
+  if(tab==='case'){
+    rows=P.filter(p=>p.ev==='case'&&pass(p)).flatMap(p=>CASES[p.i].map(c=>({p,c})));
+    T.innerHTML=`<thead><tr><th>Plant</th><th>State</th><th>Class</th><th>Pathway</th><th>Family</th><th>Stage</th><th>Source</th></tr></thead><tbody>${rows.map(({p,c})=>`<tr data-id="${p.i}"><td><b>${esc(p.n)}</b></td><td>${esc(p.s)}</td><td>${esc(p.d)}</td><td>${esc(c.p)}</td><td>${esc(c.f)}</td><td><span class="tag">${esc(c.s)}</span></td><td><a href="${esc(c.src)}" target="_blank" rel="noopener">Link</a></td></tr>`).join('')}</tbody>`;
+  }else{
+    rows=P.filter(p=>p.g.length&&pass(p)).sort((a,b)=>b.mw-a.mw);
+    T.innerHTML=`<thead><tr><th>Plant</th><th>State</th><th>Class</th><th>Fossil MW</th><th>Status</th><th>Signals</th></tr></thead><tbody>${rows.slice(0,300).map(p=>`<tr data-id="${p.i}"><td><b>${esc(p.n)}</b></td><td>${esc(p.s)}</td><td>${esc(p.d)}</td><td style="text-align:right">${fmt(p.mw)}</td><td>${ST[p.status]}</td><td>${esc(p.types.join('; '))}</td></tr>`).join('')}</tbody>`;
+  }
+  document.getElementById('regn').textContent=tab==='case'?`${rows.length} documented projects match the filters.`:`${rows.length} sites with EIA signals match the filters${rows.length>300?' (largest 300 shown)':''}.`;
+}
+document.getElementById('reg').onclick=e=>{if(e.target.closest('a'))return;const r=e.target.closest('tr[data-id]');if(r){select(+r.dataset.id);document.getElementById('fig').scrollIntoView({behavior:'smooth',block:'center'})}};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('.tabs .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));register()};
+}
+</script>
+</body>
+</html>
